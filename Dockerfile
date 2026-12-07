@@ -14,7 +14,7 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export SSL_CERT_FILE=/run/secrets/proxy_ca; fi && \
     uv sync --locked --no-dev && useradd --system --uid 10001 app && mkdir var && chown app var
-COPY claimtrace/ claimtrace/
+COPY --chown=app:app claimtrace/ claimtrace/
 COPY --from=frontend /app/web/dist web/dist
 USER app
 EXPOSE 3000
