@@ -1,0 +1,44 @@
+name: Capture synthetic demo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: uv sync --locked
+      - run: npm ci --prefix web
+      - run: npm run build --prefix web
+      - run: uv run --locked --with playwright python -m playwright install --with-deps chromium
+      - name: Start synthetic app and capture demo
+        run: |
+          uv run --locked uvicorn claimtrace.app:app --host 127.0.0.1 --port 3000 > server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3000/api/health
+          uv run --locked --with playwright python scripts/capture_demo.py
+      - name: Upload demo files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: claimtrace-demo
+          path: |
+            demo-artifacts/*.png
+            demo-artifacts/claimtrace-demo.webm
+            server.log
+          if-no-files-found: error
