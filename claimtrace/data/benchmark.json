@@ -1,0 +1,12 @@
+[
+ ["Northstar", "prior authorization", ["AUTH-01"]],
+ ["Northstar", "timely filing", ["TIME-02"]],
+ ["Northstar", "duplicate claim", ["DUP-03"]],
+ ["Harbor", "coverage eligibility", ["ELIG-04"]],
+ ["Harbor", "timely filing", ["TIME-05"]],
+ ["Harbor", "secondary claim", ["COB-06"]],
+ ["Harbor", "duplicate submission", []],
+ ["Northstar", "benefits coordination", []],
+ ["Harbor", "electronic acknowledgment", ["TIME-05"]],
+ ["Northstar", "authorization number", ["AUTH-01"]]
+]

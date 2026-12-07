@@ -1,0 +1,6 @@
+[
+ {"id":"CT-1042","payer":"Northstar","reason":"Prior authorization","description":"Outpatient imaging denial. The authorization field is blank in the synthetic packet."},
+ {"id":"CT-1043","payer":"Harbor","reason":"Coverage eligibility","description":"The synthetic eligibility response shows conflicting coverage dates."},
+ {"id":"CT-1044","payer":"Northstar","reason":"Timely filing","description":"A clearinghouse receipt is available for review."},
+ {"id":"CT-1045","payer":"Harbor","reason":"Duplicate submission","description":"No matching Harbor policy is included in the demo corpus."}
+]

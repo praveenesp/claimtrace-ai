@@ -1,0 +1,40 @@
+:root{font-family:system-ui,sans-serif;color:#172b21;background:#f3f5ef;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0}
+header{display:flex;justify-content:space-between;align-items:center;background:#11281f;color:#fff;padding:1rem max(5vw,1rem)}
+.brand,.header-actions{display:flex;align-items:center;gap:.7rem}
+.brand{font-weight:700;letter-spacing:.02em}
+.brand span{background:#d8eea5;color:#162d20;padding:.4rem;border-radius:.5rem;font-size:.8rem}
+h1,h2,h3,h4,p{margin:0}
+h1{font-size:clamp(2rem,5vw,4.25rem);letter-spacing:-.055em;line-height:1.05}
+h2{font-size:1.35rem}
+h3{margin-bottom:.55rem}
+p,blockquote{line-height:1.55}
+small,.eyebrow{color:#416554;font-weight:700}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.15em;margin-bottom:.45rem}
+main{max-width:1160px;margin:auto;padding:clamp(1rem,5vw,4rem)}
+.signin{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(1rem,6vw,5rem);align-items:center;min-height:75vh}
+.intro>p,.demo{margin-top:1rem}
+.demo{padding-left:1rem;border-left:3px solid #638b53;line-height:1.6}
+.panel{border:1px solid #dbe3d7;background:#fff;border-radius:1rem;padding:clamp(1rem,3vw,1.6rem)}
+.heading,.search{display:flex;align-items:end;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.workspace,.detail,.panel form,.signin form{display:grid;gap:1rem}
+.layout{display:grid;grid-template-columns:minmax(200px,1fr) 2.2fr;gap:1rem;align-items:start}
+.queue button{display:grid;text-align:left;width:100%;gap:.25rem;margin-top:.55rem}
+.queue button span{font-size:.78rem;color:#416554}
+.queue button[aria-pressed=true]{background:#e2edce;border-color:#69835e}
+label{display:grid;gap:.35rem;font-weight:600}
+input,select,textarea,button{font:inherit;color:inherit;border:1px solid #9cae9f;border-radius:.5rem;padding:.6rem .75rem;background:#fff}
+textarea{min-height:5rem;resize:vertical}
+button{justify-self:start;cursor:pointer;font-weight:650}
+button:disabled{opacity:.6;cursor:wait}
+button:hover:not(:disabled){border-color:#195a3b}
+:focus-visible{outline:3px solid #547b35;outline-offset:3px}
+.primary{background:#174b34;color:#fff;border-color:#174b34}
+.header-actions button{color:#11281f}
+.policy{margin-top:.7rem;padding:1rem;background:#f3f6ef;border-radius:.55rem}
+blockquote{margin:.4rem 0 0}
+.review{margin-top:1rem}
+.error,[role=alert]{color:#8b2525}
+footer{color:#416554;font-size:.85rem}
+@media(max-width:680px){.signin,.layout{grid-template-columns:1fr}.signin{align-items:start;min-height:auto}.heading{align-items:start}}

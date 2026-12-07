@@ -1,0 +1,20 @@
+services:
+  claimtrace:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - data:/app/var
+    environment:
+      CLAIMTRACE_MODE: ${CLAIMTRACE_MODE:-demo}
+      CLAIMTRACE_ANALYST_PASSWORD: ${CLAIMTRACE_ANALYST_PASSWORD:-analyst-demo}
+      CLAIMTRACE_REVIEWER_PASSWORD: ${CLAIMTRACE_REVIEWER_PASSWORD:-reviewer-demo}
+      CLAIMTRACE_OPENAI_MODEL: ${CLAIMTRACE_OPENAI_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/api/health',timeout=2).close()"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+volumes:
+  data:

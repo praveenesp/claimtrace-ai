@@ -1,0 +1,8 @@
+[
+ {"id":"AUTH-01","payer":"Northstar","title":"Prior authorization","text":"An approved prior authorization is required for outpatient imaging. Verify the authorization number, covered service and validity dates. Escalate to the payer when the approval is missing or expired."},
+ {"id":"TIME-02","payer":"Northstar","title":"Timely filing","text":"Submit initial claims within 90 calendar days from the date of service. For timely filing disputes, attach the original clearinghouse acceptance receipt showing the submission date."},
+ {"id":"DUP-03","payer":"Northstar","title":"Duplicate submission","text":"Compare claim identifiers, dates of service and procedure codes. If a duplicate was rejected and the original claim has been paid, reconcile payment before further submission."},
+ {"id":"ELIG-04","payer":"Harbor","title":"Coverage eligibility","text":"Verify coverage eligibility on the date of service. Attach the eligibility response and reconcile discrepancies between the member record and the submitted claim."},
+ {"id":"TIME-05","payer":"Harbor","title":"Timely filing","text":"Submit initial claims within 120 calendar days from the date of service. Retain an electronic submission acknowledgment for any timely filing dispute."},
+ {"id":"COB-06","payer":"Harbor","title":"Coordination of benefits","text":"Where another plan is primary, include its explanation of benefits and verify the payer sequence before submitting the secondary claim."}
+]
