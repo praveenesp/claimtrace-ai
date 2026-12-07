@@ -2,7 +2,7 @@
 
 Scores are engineering judgments on a 1–10 scale. For cost and time, higher means cheaper or faster to deliver. Estimates assume eight hours per week, an open synthetic corpus, and individual development. Overall is the equal-weight mean.
 
-| Project | Innovation | Complexity | Resume | Relevance | Value | Interview | Cost | Time | Overall | Solo estimate |
+| Project | Innovation | Complexity | Portfolio impact | Relevance | Value | Technical depth | Cost | Time | Overall | Solo estimate |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | Claims denial evidence workbench | 9 | 8 | 10 | 10 | 9 | 10 | 9 | 8 | 9.1 | 4–6 weeks, $0–25 |
 | FHIR data quality monitor | 8 | 8 | 9 | 9 | 8 | 9 | 10 | 8 | 8.6 | 4–6 weeks, $0–15 |
@@ -12,11 +12,11 @@ Scores are engineering judgments on a 1–10 scale. For cost and time, higher me
 
 The FHIR monitor would validate synthetic resources and detect mapping anomalies. The packet checker would compare submitted packet sections against prior authorization requirements. The change tracker would detect updated policies and identify review queues impacted by changes. Directory reconciliation would link provider records and prioritize uncertain matches.
 
-ClaimTrace offers a concrete business workflow with checkable ground truth. Policy rules differ by payer, so a good answer must show the correct source, recognize missing evidence, and enable a reviewer to record what happened. A hiring manager can probe how filtering, ranking, access control, testing, and workflow design affect outcomes.
+ClaimTrace offers a concrete business workflow with checkable ground truth. Policy rules differ by payer, so a good answer must show the correct source, recognize missing evidence, and enable a reviewer to record what happened.
 
 ## Product requirements
 
-Analysts find evidence for synthetic denials. Reviewers verify evidence, escalate gaps, and record a disposition. A team lead can inspect the recorded trail when investigating a synthetic case. Business objectives are to reduce time to locate the correct policy and improve review consistency. Validate those objectives in a timed exercise with a manual lookup control before putting them on a resume.
+Analysts find evidence for synthetic denials. Reviewers verify evidence, escalate gaps, and record a disposition. A team lead can inspect the recorded trail when investigating a synthetic case. Business objectives are to reduce time to locate the correct policy and improve review consistency. Validate those objectives in a timed exercise with a manual lookup control.
 
 The application must load fixture policies, isolate results by payer, return source IDs and excerpts, abstain on no match, enforce role permissions in the API, record reviewer notes, survive process restarts, and run without paid services. Use responsive layouts, keyboard-accessible controls, readable error states, bounded inputs, parameterized SQL, locked dependencies, and repeatable checks. The optional reranker must preserve the entire retrieved candidate set and retain verbatim evidence. Real payer interpretations, system integrations, appeals submission, and actual claim data are outside this demo.
 
@@ -118,7 +118,7 @@ Deployment uses a TLS proxy or hosted ingress in front of one app process and a 
 | 5. UI and access control, `web/src`, `tests/test_workflow.py` | Trace input events through fetch, authentication, evidence rendering and role-protected review. | Build and follow the README demo. Analyst review attempts return 403. An absent or stale analysis causes 409. |
 | 6. Evaluation, `claimtrace/evaluate.py`, `claimtrace/data/benchmark.json` | Separate positive retrieval quality from abstention. Keep the evaluation corpus stable when comparing query strategies. | Run the evaluator and compare positive count, recall, latency and abstentions. |
 | 7. Packaging, `Dockerfile`, `compose.yaml`, `.github/workflows/checks.yml` | Understand build stages, runtime ownership, mounted storage, and deployment gates. | Build and run with Compose where Docker is available. Verify readiness and review persistence after restart. |
-| 8. Portfolio, `README.md`, `docs/` | Record a synthetic demo and defend the design trade-offs. | Use the walkthrough below and replace resume placeholders only with verified personal information. |
+| 8. Project demo, `README.md`, `docs/` | Record a synthetic demo and explain the design trade-offs. | Follow the walkthrough below and show the benchmark results. |
 
 ## Benchmark record
 

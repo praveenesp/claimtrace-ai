@@ -44,7 +44,5 @@ Optional OpenAI reranking requires an explicitly configured model and API key. T
 ## Project materials
 
 - [Project selection, requirements, architecture, and phased roadmap](docs/PROJECT.md)
-- [Interview preparation](docs/INTERVIEW.md)
-- [Resume templates and recruiter materials](docs/CAREER.md)
 
 This portfolio demo uses synthetic data and has no clinical validation or HIPAA compliance assessment. See [MIT License](LICENSE).
