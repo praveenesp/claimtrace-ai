@@ -4,7 +4,7 @@ All captures must use fictional claims and policies from the bundled demo. Do no
 
 ## Generate real application media
 
-1. Open [Capture synthetic demo](https://github.com/praveenesp/AI-Engineer/actions/workflows/demo.yml).
+1. Open [Capture synthetic demo](https://github.com/praveenesp/claimtrace-ai/actions/workflows/demo.yml).
 2. Select **Run workflow**, choose the default branch and run it.
 3. Open the completed run and download the **claimtrace-demo** artifact.
 
@@ -45,7 +45,7 @@ After checking successful output, add the five PNGs to docs/screenshots/ and emb
 | Time | Explain / demonstrate |
 | --- | --- |
 | 0:00–0:20 | Denial-review problem and fictional dataset |
-| 0:20–0:55 | Select CT-1042, retrieve AUTH-01, explain payer-scoped BM25 |
+| 0:20–0:55 | Select CT-1042, retrieve AUTH-01, explain payer-scoped full-text ranking |
 | 0:55–1:15 | Save a reviewer decision and show the review trail |
 | 1:15–1:35 | Select CT-1045 and demonstrate abstention |
 | 1:35–1:50 | Show policy search and explain optional validated LLM reranking |

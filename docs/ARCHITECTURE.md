@@ -1,93 +1,90 @@
 # ClaimTrace architecture
 
-ClaimTrace is a synthetic healthcare denial-review workbench. Its default path is deterministic lexical retrieval, not vector search or answer generation. An optional OpenAI model reorders retrieved candidates without rewriting policy text.
-
-## System overview
+ClaimTrace is a modular monolith. React uses the same-origin FastAPI API and retains the existing contracts and HTTP Basic role checks. Synchronous FastAPI handlers run blocking SQL and optional model calls in a worker thread. SQLAlchemy reuses connections through a bounded Psycopg 3 pool. Each request owns a transaction that completes before the response is sent.
 
 ```mermaid
 flowchart LR
-    A["Analyst / reviewer"] --> UI["React + TypeScript workbench"]
-    UI -->|"HTTP Basic / JSON"| API["FastAPI"]
-    API --> AUTH["Authentication and reviewer permission"]
-    AUTH --> CASE["Case analysis / policy search"]
-    AUTH --> REV["Review history / disposition"]
-    CASE --> RET["Payer-scoped FTS5 + BM25"]
-    RET --> DB[("SQLite: policies, FTS index")]
-    CASE --> RANK["Optional candidate reranking"]
-    RANK -.->|"Only if configured and >= 2 hits"| LLM["OpenAI API"]
-    CASE --> CACHE[("SQLite: analysis snapshot")]
-    REV --> CACHE
-    REV --> AUDIT[("SQLite: review records")]
-    FIX["Synthetic JSON fixtures + migrations"] --> DB
-    EVAL["Offline evaluator / labeled queries"] --> RET
+    U["Analyst or reviewer"] --> UI["React + TypeScript"]
+    UI -->|"Basic auth and JSON"| API["FastAPI routes and role checks"]
+    API --> S["Evidence and review services"]
+    S --> R["SQLAlchemy repositories"]
+    R -->|"Psycopg 3 connection pool"| DB[("PostgreSQL 16 + pgvector")]
+    S -. Candidate order when configured .-> M["OpenAI"]
+    Init["Alembic + synthetic seed job"] --> DB
+    Import["Explicit read-only SQLite import"] --> DB
+    E["Lexical evaluator"] --> R
 ```
 
-The SQLite nodes represent logical tables in a single database file. The application serves the compiled frontend from FastAPI; Vite is used during development. HTTPS is required outside local loopback.
+## Schema
 
-## Evidence and review lifecycle
+```mermaid
+erDiagram
+    PAYERS ||--o{ CLAIMS : scopes
+    PAYERS ||--o{ POLICY_DOCUMENTS : publishes
+    POLICY_DOCUMENTS ||--o{ DOCUMENT_CHUNKS : contains
+    CLAIMS ||--o{ ANALYSES : has
+    ANALYSES ||--o{ CITATIONS : contains
+    DOCUMENT_CHUNKS ||--o{ CITATIONS : cited_in
+    CLAIMS ||--o{ REVIEWS : reviewed_by
+    REVIEWS ||--|| AUDIT_LOGS : recorded_as
+```
+
+| Table | Purpose and integrity rules |
+| --- | --- |
+| `payers`, `claims` | Stable payer names and claim IDs. Claims reference their payer. |
+| `policy_documents` | Source IDs, titles, payers, and policy versions. Reserve a new ID for a new version to keep historical references valid. |
+| `document_chunks` | Document/payer/version foreign key, chunk index and text, nullable page, source ID, content hash, timestamp, and optional vector/model metadata. Document-scoped unique indexes prevent duplicate positions and duplicate text. |
+| `analyses` | JSONB workbench result keyed by case ID and corpus fingerprint. |
+| `citations` | Ordered links from a specific analysis to its source chunks. An upsert and its citation updates share one transaction. |
+| `reviews` | Reviewer, disposition, note, UTC timestamp, and frozen JSONB evidence. Legacy imports retain original ID and source label. |
+| `audit_logs` | One event per review, written atomically with the review. This application-level trail is mutable by privileged database users. |
+
+The seed represents each policy as one chunk and leaves page numbers and vectors empty. The GIN index covers a stored `tsvector` weighted toward the title. A payer index supports policy filtering. B-tree prefixes of the document deduplication constraints index document relationships. The partial HNSW index uses `vector_cosine_ops` for non-null vectors.
+
+## Evidence and review sequence
 
 ```mermaid
 sequenceDiagram
     actor U as Analyst or reviewer
-    participant UI as Web UI
-    participant API as FastAPI
-    participant DB as SQLite
-    participant M as Optional model
-    U->>UI: Select case and Find evidence
-    UI->>API: POST /api/cases/{case_id}/analysis
-    API->>DB: Check corpus fingerprint / cached analysis
-    alt Cache miss or model enabled
-        API->>DB: Payer-filtered FTS5 BM25 search
-        opt Model enabled and multiple hits
-            API->>M: Denial reason and candidate excerpts
-            M-->>API: Candidate ID permutation
-            Note over API: Validate complete ID set or retain lexical order
+    participant A as FastAPI
+    participant P as PostgreSQL
+    participant M as Optional reranker
+    U->>A: POST /api/cases/{case_id}/analysis
+    A->>P: Load claim and look up analysis fingerprint
+    alt Cache miss or reranker enabled
+        A->>P: Search only the claim payer
+        opt Reranker enabled with multiple candidates
+            A->>M: Synthetic denial reason and candidate excerpts
+            M-->>A: Candidate ID order
         end
-        API->>DB: Save evidence snapshot
+        A->>P: Save analysis and ordered citations atomically
     end
-    API-->>UI: Evidence IDs and verbatim excerpts, or abstention
-    U->>UI: Reviewer submits disposition and note
-    UI->>API: POST /api/cases/{case_id}/reviews
-    API->>API: Require reviewer role and valid disposition
-    API->>DB: Verify current analysis and append review
-    API-->>UI: Review ID
+    A-->>U: Evidence excerpts or insufficient evidence
+    U->>A: POST /api/cases/{case_id}/reviews
+    A->>P: Lock and read current analysis after reviewer role check
+    A->>P: Append review snapshot and audit event atomically
+    A-->>U: Review ID
 ```
 
-## Decision boundaries
+The API requires a current analysis for a review and permits only escalation when evidence is empty. The app returns 401 for failed authentication, 403 for analyst review writes, 404 for unknown cases, 409 for review conflicts, 422 for invalid inputs, and 503 for database connection or pool timeouts. Hosted mode requires distinct configured Basic credentials and HTTPS. OIDC and per-user audit identity are scheduled for Phase 8.
 
-```mermaid
-flowchart TD
-    Q["Selected denial"] --> S["Retrieve matching payer policies"]
-    S --> D{"Any matching evidence?"}
-    D -->|No| N["Insufficient evidence: manual verification"]
-    D -->|Yes| C["Return source IDs and verbatim text"]
-    C --> R{"Reviewer decision"}
-    R --> A["Accept evidence"]
-    R --> E["Escalate"]
-    N --> E
-    A --> H["Append review and evidence snapshot"]
-    E --> H
-```
+## Ranking and vector choices
 
-Accepting evidence is not claim approval or a medical determination. Analysts cannot write reviews; the API rejects accepted dispositions when no evidence exists.
+SQLite FTS5 used Porter stemming, explicit AND over tokens, and BM25 with a stronger title weight. PostgreSQL uses the `english` text search configuration, `plainto_tsquery` for AND over surviving terms, and `ts_rank` with weighted title and body. English stop-word removal and stemmer differences can change matches. `ts_rank` also differs from BM25 in scoring and tie frequency. The service breaks ties by chunk ID and applies the payer filter in SQL. The ten-query comparison covers the current synthetic labels. Tune ranking on held-out queries in later phases.
 
-## Implementation map
+`VECTOR(1536)` matches the planned OpenAI configuration. The schema permits that model ID and a clearly labeled manual integration-test model. Future semantic queries must filter by model as well as payer. For models such as a 384-dimensional Sentence Transformers encoder, add a separate embedding table with a `VECTOR(384)` column, model/version metadata, and its own cosine index in a migration. Re-embed the corpus and evaluate the two spaces independently. A dimension match alone does not make vectors from different models comparable.
 
-| Responsibility | Source |
+The integration suite verifies extension installation, index definitions, vector round-trip and exact cosine ordering. The workbench does not query vectors. Evaluate HNSW recall and payer-filtered retrieval before enabling approximate search in the API.
+
+## Operations
+
+Compose uses a single migration job ahead of the API. The job takes a PostgreSQL transaction-level advisory lock and commits schema and seed rows together. An idempotent seed inserts stable fixture IDs without overwriting live data. A fixture content change needs a deliberate data/version migration. PostgreSQL owns persistence. For a hosted instance, size each process’s pool against the database connection budget, apply migrations with a separate role, and keep PostgreSQL on a private network.
+
+| Responsibility | Entry point |
 | --- | --- |
-| HTTP routes, input validation, Basic auth, reviewer restrictions | [app.py](../claimtrace/app.py) |
-| Corpus loading, FTS5 index, retrieval, analysis caching | [evidence.py](../claimtrace/evidence.py) |
-| Optional constrained model integration and fallback | [model.py](../claimtrace/model.py) |
-| User interface | [main.tsx](../web/src/main.tsx) |
-| Offline retrieval metrics | [evaluate.py](../claimtrace/evaluate.py) |
-| Container deployment | [compose.yaml](../compose.yaml) |
-| CI checks | [checks.yml](../.github/workflows/checks.yml) |
-
-## Trade-offs and limitations
-
-- SQLite and lexical search keep the demo inexpensive and reproducible; AND matching can miss paraphrases. Evaluate embeddings and hybrid retrieval before switching.
-- Candidate reranking does not invent citations or generate decisions. Model errors fall back to lexical ordering.
-- Shared demo credentials and an ordinary SQLite audit table are not enterprise identity or tamper-evident audit controls.
-- No real patient or claim data should be used. Production adoption would require security, privacy, compliance, performance and workflow validation.
-
-See [project guide](PROJECT.md) for requirements, schema, phased roadmap and evaluation context.
+| Routes and access checks | [app.py](../claimtrace/app.py) |
+| Schema and migrations | [models.py](../claimtrace/db/models.py) · [Alembic revisions](../alembic/versions) |
+| Database pool, repository queries, and reviews | [session.py](../claimtrace/db/session.py) · [repositories.py](../claimtrace/db/repositories.py) |
+| Setup, seeding and import | [database CLI](../claimtrace/db/__main__.py) · [legacy import](../claimtrace/db/legacy.py) |
+| Analysis and reranking | [evidence.py](../claimtrace/evidence.py) · [model.py](../claimtrace/model.py) |
+| Evaluation and packaging | [evaluate.py](../claimtrace/evaluate.py) · [compose.yaml](../compose.yaml) · [CI](../.github/workflows/checks.yml) |

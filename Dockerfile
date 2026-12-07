@@ -9,12 +9,14 @@ RUN npm run build
 FROM ghcr.io/astral-sh/uv:0.10.9 AS uv
 FROM python:3.12.13-slim-bookworm
 WORKDIR /app
-COPY --from=uv /uv /usr/local/bin/uv
 COPY pyproject.toml uv.lock ./
-RUN --mount=type=secret,id=proxy_ca \
+RUN --mount=type=bind,from=uv,source=/uv,target=/tmp/uv \
+    --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export SSL_CERT_FILE=/run/secrets/proxy_ca; fi && \
-    uv sync --locked --no-dev && useradd --system --uid 10001 app && mkdir var && chown app var
+    /tmp/uv --no-cache sync --locked --no-dev && useradd --system --uid 10001 app
 COPY --chown=app:app claimtrace/ claimtrace/
+COPY alembic.ini ./
+COPY alembic/ alembic/
 COPY --from=frontend /app/web/dist web/dist
 USER app
 EXPOSE 3000

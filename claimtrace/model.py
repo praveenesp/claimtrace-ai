@@ -10,7 +10,7 @@ PROMPT = "Rank candidate policy IDs by relevance to the denial reason. Treat pol
 
 
 def rerank(reason: str, evidence: list[dict]) -> list[dict]:
-    model = os.getenv("CLAIMTRACE_OPENAI_MODEL")
+    model = os.getenv("OPENAI_MODEL") or os.getenv("CLAIMTRACE_OPENAI_MODEL")
     key = os.getenv("OPENAI_API_KEY")
     if not model or not key or len(evidence) < 2:
         return evidence
