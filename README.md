@@ -1,6 +1,55 @@
-# ClaimTrace
+# ClaimTrace | Healthcare Claims Evidence Workbench
 
-ClaimTrace is a synthetic healthcare claims denial review workbench. It retrieves payer-specific policy evidence, flags cases with no supporting policy, and records a human reviewer’s decision. The demo uses fictional payers, claims, and policies.
+**Full-stack AI engineering portfolio project — evidence retrieval, constrained LLM reranking, and human-in-the-loop review.**
+
+[![Checks](https://github.com/praveenesp/AI-Engineer/actions/workflows/checks.yml/badge.svg)](https://github.com/praveenesp/AI-Engineer/actions/workflows/checks.yml)
+
+## Why ClaimTrace?
+
+Denial analysts need to locate relevant payer policies and document why evidence supports a review. ClaimTrace brings these tasks together in one synthetic workbench. It does not automatically approve claims or produce clinical recommendations.
+
+| Capability | Implementation |
+| --- | --- |
+| Grounded evidence | Payer-scoped SQLite FTS5 / BM25 with source IDs and verbatim policy excerpts |
+| Optional AI | OpenAI candidate reranking, validated ID permutation and lexical fallback |
+| Human oversight | Reviewer-only dispositions, evidence snapshots, manual escalation |
+| Full-stack delivery | FastAPI, React, TypeScript, Docker Compose, GitHub Actions |
+| Evaluation | Labeled retrieval benchmark and automated tests |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U["Analyst / reviewer"] --> UI["React + TypeScript"]
+    UI --> API["FastAPI + role checks"]
+    API --> R["FTS5 / BM25 retrieval"]
+    R --> DB[("SQLite")]
+    R --> M["Optional validated LLM reranking"]
+    M --> API
+    API --> DB
+```
+
+[Detailed architecture, sequence diagrams and decision workflow](docs/ARCHITECTURE.md) · [Engineering requirements and design trade-offs](docs/PROJECT.md)
+
+## Documented evaluation baseline
+
+The existing project guide records an initial run on ten synthetic labeled queries:
+
+| Metric | Recorded result |
+| --- | ---: |
+| Top-1 accuracy (positive queries) | 8/8 |
+| Recall@3 (positive queries) | 1.00 |
+| MRR@3 (positive queries) | 1.00 |
+| Precision@3 (positive queries) | 0.333 |
+| Correct negative abstentions | 2/2 |
+
+These figures are historical fixture results, not a new run, production performance or clinical accuracy. The corpus is small; held-out paraphrases and hard negatives are needed to assess generalization.
+
+## Screenshots and demo
+
+[Demo capture instructions and walkthrough](docs/DEMO.md) · [Run the capture workflow](https://github.com/praveenesp/AI-Engineer/actions/workflows/demo.yml)
+
+The capture workflow builds the actual application and saves five screenshots and a silent WebM browser recording as downloadable GitHub Actions artifacts. No mock screenshots are presented as real app output.
 
 ## Run locally
 
