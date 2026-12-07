@@ -21,6 +21,8 @@ jobs:
       - run: npm ci --prefix web
       - run: npm run build --prefix web
       - run: uv run --locked --with playwright python -m playwright install --with-deps chromium
+      - run: docker compose up -d --wait postgres
+      - run: uv run --locked python -m claimtrace.db setup
       - name: Start synthetic app and capture demo
         run: |
           uv run --locked uvicorn claimtrace.app:app --host 127.0.0.1 --port 3000 > server.log 2>&1 &

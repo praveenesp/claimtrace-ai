@@ -1,20 +1,55 @@
+x-postgres-client: &postgres-client
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+  POSTGRES_DB: ${POSTGRES_DB:-claimtrace}
+  POSTGRES_USER: ${POSTGRES_USER:-claimtrace}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-claimtrace-local}
+
 services:
-  claimtrace:
-    build: .
+  postgres:
+    image: pgvector/pgvector:pg16
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
-      - data:/app/var
+      - postgres-data:/var/lib/postgresql/data
     environment:
+      POSTGRES_DB: ${POSTGRES_DB:-claimtrace}
+      POSTGRES_USER: ${POSTGRES_USER:-claimtrace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-claimtrace-local}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: claimtrace-app:local
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: *postgres-client
+    command: ["/app/.venv/bin/python", "-m", "claimtrace.db", "setup"]
+
+  claimtrace:
+    image: claimtrace-app:local
+    build: .
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    environment:
+      <<: *postgres-client
       CLAIMTRACE_MODE: ${CLAIMTRACE_MODE:-demo}
       CLAIMTRACE_ANALYST_PASSWORD: ${CLAIMTRACE_ANALYST_PASSWORD:-analyst-demo}
       CLAIMTRACE_REVIEWER_PASSWORD: ${CLAIMTRACE_REVIEWER_PASSWORD:-reviewer-demo}
-      CLAIMTRACE_OPENAI_MODEL: ${CLAIMTRACE_OPENAI_MODEL:-}
+      CLAIMTRACE_OPENAI_MODEL: ${OPENAI_MODEL:-${CLAIMTRACE_OPENAI_MODEL:-}}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/api/health',timeout=2).close()"]
-      interval: 15s
+      interval: 5s
       timeout: 3s
-      retries: 3
+      retries: 10
 volumes:
-  data:
+  postgres-data:

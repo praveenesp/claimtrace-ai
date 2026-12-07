@@ -17,8 +17,18 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: uv sync --locked
+      - run: docker compose up -d --wait postgres
+      - run: uv run --locked python -m claimtrace.db setup
+      - run: uv run --locked alembic check
       - run: uv run --locked python -m pytest -q
+        env:
+          CLAIMTRACE_TEST_DATABASE_URL: postgresql+psycopg://claimtrace:claimtrace-local@127.0.0.1:5433/claimtrace
       - run: uv run --locked python -m claimtrace.evaluate
       - run: npm ci --prefix web
       - run: npm run build --prefix web
-      - run: docker compose build
+      - run: docker compose up --build -d --wait
+      - run: curl --fail --silent --show-error http://127.0.0.1:3000/api/health
+      - if: failure()
+        run: docker compose logs --no-color
+      - if: always()
+        run: docker compose down --volumes
